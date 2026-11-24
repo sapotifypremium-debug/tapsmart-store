@@ -12,3 +12,10 @@ export const loginLimiter = new Ratelimit({
   analytics: false,
   prefix: "tapsmart:admin-login",
 });
+
+export const managerLoginLimiter = new Ratelimit({
+  redis,
+  limiter: Ratelimit.slidingWindow(5, "15 m"),
+  analytics: false,
+  prefix: "tapsmart:manager-login",
+});
