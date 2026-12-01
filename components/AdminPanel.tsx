@@ -365,6 +365,11 @@ export default function AdminPanel({
     }
   }
 
+
+                 
+
+
+
   async function updatePayment(paymentId: string, status: "Verified" | "Rejected") {
     setMsg("");
 
@@ -384,6 +389,49 @@ export default function AdminPanel({
       setMsg(error instanceof Error ? error.message : "Payment update failed.");
     }
   }
+
+
+  async function deleteSale(sale: Sale) {
+    if (![1, 2, 5].includes(Number(sale.sale_no))) {
+      setMsg("This sale is protected from deletion.");
+      return;
+    }
+
+    const customer = customerForSale(sale);
+    const confirmed = window.confirm(
+      `Delete Sale #${sale.sale_no}?\nCustomer: ${customer?.full_name || "No customer"}\nAmount: ${inr(Number(sale.subtotal))}\n\nThis action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    setMsg("Deleting sale...");
+
+    try {
+      const r = await fetch("/api/admin/sales", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "delete",
+          saleId: sale.id,
+        }),
+      });
+
+      const data = await r.json();
+
+      if (!r.ok) {
+        throw new Error(data.error || "Could not delete sale.");
+      }
+
+      setMsg(
+        `Sale #${sale.sale_no} deleted. Restored stock: ${data.result?.restored_quantity ?? 0}`
+      );
+
+      await Promise.all([loadSales(), loadInventory()]);
+    } catch (error) {
+      setMsg(error instanceof Error ? error.message : "Sale deletion failed.");
+    }
+  }
+
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -866,6 +914,18 @@ export default function AdminPanel({
                         Recorded product cost: {inr(Number(sale.cost_of_goods))}
                       </p>
 
+                      {[1, 2, 5].includes(Number(sale.sale_no)) && (
+                        <div className="mt-4 flex justify-end border-t border-navy-700 pt-3">
+                          <button
+                            type="button"
+                            onClick={() => deleteSale(sale)}
+                            className="rounded-full border border-red-500/50 px-4 py-2 text-sm font-semibold text-red-400 hover:bg-red-500/10"
+                          >
+                            Delete Sale
+                          </button>
+                        </div>
+                      )}
+
                       {payments.length > 0 && (
                         <div className="mt-4 border-t border-navy-700 pt-3">
                           <p className="mb-2 text-sm font-semibold">Payments</p>
@@ -1285,3 +1345,4 @@ export default function AdminPanel({
     </main>
   );
 }
+

@@ -77,6 +77,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
   }
 
+
+  if (input.action === "delete") {
+    const saleId = typeof input.saleId === "string" ? input.saleId : "";
+
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(saleId)) {
+      return NextResponse.json({ error: "Invalid sale ID" }, { status: 400 });
+    }
+
+    const { data, error } = await client.rpc(
+      "admin_delete_manual_sale",
+      { p_sale_id: saleId }
+    );
+
+    if (error) {
+      console.error("Sale deletion error:", error.code, error.message);
+      return NextResponse.json(
+        { error: error.message || "Could not delete sale" },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json({ result: data });
+  }
+
+
   if (input.action === "customer") {
     const fullName = typeof input.fullName === "string" ? input.fullName.trim() : "";
     const phone = typeof input.phone === "string" ? input.phone.trim() : "";
